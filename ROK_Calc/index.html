@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>ROK Ressources - Minimaliste</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      background-color: #111;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    h1 {
+      font-size: 2em;
+      margin-bottom: 20px;
+      color: #00ff99;
+    }
+    .box {
+      background-color: #1c1c1c;
+      padding: 20px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 20px;
+    }
+    input {
+      padding: 8px;
+      margin: 5px;
+      border-radius: 8px;
+      border: none;
+      text-align: center;
+      width: 100px;
+      background-color: #2a2a2a;
+      color: #fff;
+      font-weight: bold;
+    }
+    button {
+      background-color: #00ff99;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 5px;
+      color: #111;
+      font-weight: bold;
+      transition: background 0.2s;
+    }
+    button:hover {
+      background-color: #00cc77;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    th, td {
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      color: #00ff99;
+      font-weight: bold;
+      border-bottom: 1px solid #333;
+    }
+    td { color: #fff; }
+    #totalRss {
+      margin-top: 15px;
+      font-size: 18px;
+      color: #00ff99;
+      font-weight: bold;
+    }
+    canvas {
+      width: 100%;
+      max-width: 600px;
+      height: 300px;
+    }
+  </style>
+</head>
+<body>
+  <h1>ROK Ressources</h1>
+
+  <div class="box">
+    <table>
+      <tr>
+        <th>Ressource</th>
+        <th>Total</th>
+        <th>Ajouter</th>
+        <th>Action</th>
+      </tr>
+      <tr>
+        <td>Nourriture 🌾</td>
+        <td id="foodTotal">0</td>
+        <td><input type="text" id="foodInput" placeholder="0,5,100,25.5"></td>
+        <td><button onclick="ajouter('food')">Ajouter</button></td>
+      </tr>
+      <tr>
+        <td>Bois 🌲</td>
+        <td id="woodTotal">0</td>
+        <td><input type="text" id="woodInput" placeholder="0,5,100,25.5"></td>
+        <td><button onclick="ajouter('wood')">Ajouter</button></td>
+      </tr>
+      <tr>
+        <td>Pierre ⛰️</td>
+        <td id="stoneTotal">0</td>
+        <td><input type="text" id="stoneInput" placeholder="0,5,100,25.5"></td>
+        <td><button onclick="ajouter('stone')">Ajouter</button></td>
+      </tr>
+      <tr>
+        <td>Or 🪙</td>
+        <td id="goldTotal">0</td>
+        <td><input type="text" id="goldInput" placeholder="0,5,100,25.5"></td>
+        <td><button onclick="ajouter('gold')">Ajouter</button></td>
+      </tr>
+    </table>
+    <button onclick="resetAll()">Reset tout</button>
+    <p id="totalRss">Total : 0</p>
+  </div>
+
+  <div class="box">
+    <canvas id="rssChart"></canvas>
+  </div>
+
+  <script>
+    window.onload = function(){
+      ['food','wood','stone','gold'].forEach(id=>{
+        let saved = localStorage.getItem(id+'Total');
+        if(saved) document.getElementById(id+'Total').innerText = saved;
+      });
+      calculerRessources();
+      updateChart();
+    };
+
+    let ctx = document.getElementById('rssChart').getContext('2d');
+    let rssChart = new Chart(ctx, {
+      type:'bar',
+      data:{
+        labels:['Nourriture','Bois','Pierre','Or'],
+        datasets:[{
+          label:'Ressources',
+          data:[0,0,0,0],
+          backgroundColor:['#00ff99','#00ff99','#00ff99','#00ff99'],
+          borderRadius: 5
+        }]
+      },
+      options:{
+        responsive:true,
+        plugins:{legend:{display:false}},
+        scales:{
+          y:{beginAtZero:true,ticks:{color:'#00ff99'}},
+          x:{ticks:{color:'#00ff99'}}
+        }
+      }
+    });
+
+    function updateChart(){
+      let vals = ['food','wood','stone','gold'].map(id=>parseFloat(document.getElementById(id+'Total').innerText)||0);
+      rssChart.data.datasets[0].data = vals;
+      rssChart.update();
+    }
+
+    function ajouter(type){
+      let input = document.getElementById(type+'Input');
+      if(!input.value) return;
+      let sum = input.value.split(',').map(v=>parseFloat(v.trim())||0).reduce((a,b)=>a+b,0);
+      let total = parseFloat(document.getElementById(type+'Total').innerText)||0;
+      let newTotal = total + sum;
+      document.getElementById(type+'Total').innerText = newTotal.toFixed(1); // 1 chiffre après la virgule
+      localStorage.setItem(type+'Total', newTotal.toFixed(1));
+      input.value='';
+      calculerRessources();
+      updateChart();
+    }
+
+    function calculerRessources(){
+      let total = ['food','wood','stone','gold'].reduce((a,id)=>a+(parseFloat(document.getElementById(id+'Total').innerText)||0),0);
+      document.getElementById('totalRss').innerText = 'Total : '+total.toFixed(1);
+    }
+
+    function resetAll(){
+      ['food','wood','stone','gold'].forEach(id=>{
+        document.getElementById(id+'Total').innerText=0;
+        localStorage.setItem(id+'Total',0);
+      });
+      calculerRessources();
+      updateChart();
+    }
+  </script>
+</body>
+</html>
